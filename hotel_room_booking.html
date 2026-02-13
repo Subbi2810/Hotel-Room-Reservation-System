@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hotel Room Reservation System</title>
+    <style>
+        :root { --avail: #2ecc71; --occ: #e74c3c; --sel: #3498db; --bg: #f5f6fa; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); display: flex; flex-direction: column; align-items: center; padding: 20px; }
+        .controls { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); margin-bottom: 30px; display: flex; gap: 15px; align-items: center; }
+        input { padding: 8px; width: 50px; border: 1px solid #ddd; border-radius: 4px; }
+        button { padding: 10px 15px; border: none; border-radius: 5px; cursor: pointer; font-weight: 600; transition: 0.2s; }
+        .btn-book { background: var(--sel); color: white; }
+        .btn-rand { background: #f39c12; color: white; }
+        .btn-reset { background: #7f8c8d; color: white; }
+        button:hover { opacity: 0.8; }
+        
+        .hotel-structure { display: flex; flex-direction: column-reverse; gap: 10px; background: #fff; padding: 20px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
+        .floor { display: flex; gap: 10px; align-items: center; }
+        .floor-num { width: 80px; font-weight: bold; color: #7f8c8d; text-align: right; margin-right: 15px; }
+        .stairs { width: 40px; height: 40px; background: #dfe6e9; display: flex; align-items: center; justify-content: center; font-size: 12px; border-radius: 4px; border-left: 5px solid #636e72; }
+        .room { width: 45px; height: 45px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: bold; color: white; transition: 0.3s; }
+        .available { background: var(--avail); }
+        .occupied { background: var(--occ); }
+        .selected { background: var(--sel); transform: scale(1.1); box-shadow: 0 0 10px rgba(52, 152, 219, 0.5); }
+    </style>
+</head>
+<body>
+
+    <h1>Hotel Reservation System</h1>
+
+    <div class="controls">
+        <label>Rooms to Book (1-5): </label>
+        <input type="number" id="reqCount" min="1" max="5" value="1">
+        <button class="btn-book" onclick="bookRooms()">Book Now</button>
+        <button class="btn-rand" onclick="randomize()">Random Occupancy</button>
+        <button class="btn-reset" onclick="resetAll()">Reset Hotel</button>
+    </div>
+
+    <div id="hotel" class="hotel-structure"></div>
+
+    <script>
+        let rooms = [];
+
+        function init() {
+            rooms = [];
+            for (let f = 1; f <= 10; f++) {
+                let count = (f === 10) ? 7 : 10;
+                for (let r = 1; r <= count; r++) {
+                    rooms.push({
+                        id: (f === 10) ? 1000 + r : (f * 100) + r,
+                        floor: f,
+                        pos: r,
+                        status: 'available'
+                    });
+                }
+            }
+            draw();
+        }
+
+        function draw() {
+            const container = document.getElementById('hotel');
+            container.innerHTML = '';
+            for (let f = 10; f >= 1; f--) {
+                const fDiv = document.createElement('div');
+                fDiv.className = 'floor';
+                fDiv.innerHTML = `<div class="floor-num">Floor ${f}</div><div class="stairs">LIFT</div>`;
+                
+                rooms.filter(rm => rm.floor === f).forEach(rm => {
+                    const rDiv = document.createElement('div');
+                    rDiv.className = `room ${rm.status}`;
+                    rDiv.innerText = rm.id;
+                    fDiv.appendChild(rDiv);
+                });
+                container.appendChild(fDiv);
+            }
+        }
+
+        function bookRooms() {
+            const n = parseInt(document.getElementById('reqCount').value);
+            if (n < 1 || n > 5) return alert("Please book 1-5 rooms.");
+
+            // Clear previous selections
+            rooms.forEach(r => { if(r.status === 'selected') r.status = 'available' });
+
+            let selected = [];
+            // Strategy 1: Find N rooms on the same floor
+            for (let f = 1; f <= 10; f++) {
+                let availableOnFloor = rooms.filter(r => r.floor === f && r.status === 'available');
+                if (availableOnFloor.length >= n) {
+                    selected = availableOnFloor.slice(0, n);
+                    break;
+                }
+            }
+
+            // Strategy 2: Minimize total travel time (Combined proximity to Lift)
+            if (selected.length === 0) {
+                let availableAll = rooms.filter(r => r.status === 'available');
+                if (availableAll.length < n) return alert("Not enough rooms available!");
+                
+                // Sort by Travel Time Cost = (Floor * 2) + (Position - 1)
+                availableAll.sort((a, b) => ((a.floor * 2) + a.pos) - ((b.floor * 2) + b.pos));
+                selected = availableAll.slice(0, n);
+            }
+
+            selected.forEach(r => r.status = 'selected');
+            draw();
+        }
+
+        function randomize() {
+            resetAll();
+            rooms.forEach(r => {
+                if (Math.random() > 0.7) r.status = 'occupied';
+            });
+            draw();
+        }
+
+        function resetAll() {
+            rooms.forEach(r => r.status = 'available');
+            draw();
+        }
+
+        init();
+    </script>
+</body>
+</html>
